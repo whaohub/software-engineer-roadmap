@@ -96,12 +96,12 @@ BufferPool& global_pool();                 // 单例，M5 讨论静态初始化�
 make test DIR=project/mini-pipeline                 # 单测全绿
 make test-asan DIR=project/mini-pipeline            # ASan+UBSan 干净
 make test-tsan DIR=project/mini-pipeline            # TSan 无 data race
-make probe DIR=project/mini-pipeline                # Linux 侧：RSS / brk-mmap / page-fault（见 docs/LINUX-PREREQ.md）
+make probe DIR=project/mini-pipeline                # Linux 侧：RSS / brk-mmap / page-fault
 ```
 
-### 起步：测试已写好（现在是红的）
+### 起步：测试已写好（起步时是红的，现已全绿）
 
-`tests/buffer_pool_test.cpp` 共 12 个用例，覆盖：
+`tests/buffer_pool_test.cpp` 共 39 个用例（起步时 12 个，补全并发/生命周期边界后增至 39），覆盖：
 句柄大小 ≤16 / acquire 计数 / copy-move 语义 / 归还后 `use_count==0` /
 池耗尽语义 / 单线程 1e6 次无泄漏 / 8 线程压测 / 块数据不串味 / 对齐检查 / 空句柄安全 / 统计峰值。
 

@@ -1,11 +1,10 @@
 // mini-pipeline · M1：定长块池 + 引用计数句柄
-// 目标见 TASK.md。此文件只给接口契约，实现留给你（是的，现在全是红的）。
+// 目标见 TASK.md。此文件是对外接口契约，实现见 src/buffer_pool.cpp。
 //
-// 约束（面试会追问，写代码时就要想清楚）：
+// 约束（面试会追问）：
 //   1) sizeof(mp::Buffer) <= 16  —— 句柄必须能塞进通道槽位
 //   2) Buffer 的拷贝/析构是引用计数操作，必须线程安全
-//   3) 池耗尽的行为要明确定义（返回空句柄 或 抛
-//   std::bad_alloc，二选一并写进文档）
+//   3) 池耗尽的行为：返回空句柄
 #pragma once
 
 #include <atomic>
@@ -41,9 +40,8 @@ public:
 private:
   Buffer(BufferPool *, std::uint32_t index);
   friend class BufferPool;
-  // TODO(M1): 你的内部表示。示——两个字段就能做到 16 字节以内：
-  //   一个指向池（或块头），一个放块索引/引用计数。想清楚控制块放哪，
-  //   放堆上会让 sizeof 超标（见 TASK.md「句柄膨胀」那个坑）。
+  // 控制块（引用计数数组）放在池侧，句柄只存归属与索引：
+  // 16B = pool_ 8B + index_ 4B + 对齐 padding 4B
   BufferPool *pool_ = nullptr;
   std::uint32_t index_ = 0;
 };

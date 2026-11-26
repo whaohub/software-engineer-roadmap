@@ -114,8 +114,7 @@ done
 bold "4. 操作层文件"
 for f in AGENTS.md NEXT.md PROGRESS.md PLAN.md README.md Makefile plans/README.md \
          project/mini-pipeline/REQUIREMENTS.md project/mini-pipeline/TASK.md \
-         project/mini-pipeline/README.md project/mini-pipeline/docs/ADR.md \
-         project/mini-pipeline/docs/PREREQ.md project/mini-pipeline/docs/LINUX-PREREQ.md \
+         project/mini-pipeline/README.md \
          project/mini-pipeline/scripts/linux-probe.sh .vscode/tasks.json \
          CLAUDE.md .github/copilot-instructions.md .cursor/rules/workflow.mdc \
          scripts/status.sh scripts/check.sh scripts/bootstrap.sh; do
