@@ -18,6 +18,7 @@
 
 | 日期 | 阶段 | 做了什么 | 产物 | 下一步 |
 |---|---|---|---|---|
+| 2026-11-26 | A | 用户点名推进 algorithms/03：新建树与二叉树 5 类模式、24 道高频题骨架（25 个 TODO 入口，无算法实现），同步专题笔记、测试规划与总索引；GCC 9.4 `-Wall -Wextra` 构建零告警，`make check` 通过 | `algorithms/src/03-binary-tree/` `algorithms/docs/README.md` | 主线仍做 U6；算法侧后续实现 `01_traversal.cpp` + `traversal_test.cpp` |
 | 2026-11-20 | A | M1 句柄与内存池收尾：修 `valid = empty` 幽灵引用（赋值后无条件置空）与 `stats()` 数据竞争（计数改 atomic）；补齐并发/生命周期用例至 39 个全绿；ASan/UBSan、TSan 干净；probe 通过（RSS 6 MB）；sizeof=16 | `project/mini-pipeline/{include,src,tests}` `.gitignore` | N1（acquire≈34.5 ns 未达 <30 ns）+ `docs/M1-*` 复盘 + U6 iceoryx 对照 |
 | 2026-11-20 | A | 清理 `cpp/06-concurrency` demo 骨架（5 文档 + 10 桩 + 构建目录），README/CMake 还原至 HEAD，只保留 `demo_atomic`；改为遇问题再建 | `NEXT.md` `PROGRESS.md` | BufferPool 三处 P0（acquire 判空入锁、stats 无锁读、`valid=empty` 幽灵句柄） |
 | 2026-11-13 | A | 计划收敛：P1 六单元 + P2 定向读 iceoryx + P3 二选一；砍 M3/M5；删除 4 份过期日计划；对齐 NEXT/PLAN/TASK | `NEXT.md` `plans/2026-11-13.md` | U1 池底层 + free list |
