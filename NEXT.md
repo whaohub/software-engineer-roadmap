@@ -2,7 +2,7 @@
 
 > **每次开工只看这个文件；每次收工只改这个文件。**
 > 「现在做」只保留当前 **1 个单元**，完成即删，不留旧条目。
-> 最后更新：2026-11-26 · 阶段 **A · P1（mini-pipeline M1 · 6 单元，已完成 5/6，U6 待做）**
+> 最后更新：2026-12-08 · 阶段 **A · P1（mini-pipeline M1 · 6 单元，已完成 5/6，U6 待做）**
 > 路线：**P1 手写最小版 → P2 定向读 iceoryx → P3 RouDi-lite / 跨进程 demo 二选一**
 > 今日计划：[plans/2026-11-13.md](./plans/2026-11-13.md) · 项目：[project/mini-pipeline/TASK.md](./project/mini-pipeline/TASK.md)
 
@@ -14,7 +14,7 @@
 - **验收**：一页笔记，至少回答与当前实现的 3 个差异：控制块放哪、free list 什么结构、引用计数存哪
 - **边界**：不改 `project/mini-pipeline/src` 与 `tests`
 
-## 2. M1 现状（U1–U5 已完成）
+## 2. M1 现状（U1–U5 已完成，U6 进行中）
 
 | 单元 | 结果 |
 |:--:|---|
@@ -23,12 +23,12 @@
 | U3 句柄 copy/move/空句柄 | ✅ 通过（补了「共享持有者 = 空句柄」用例） |
 | U4 原子计数 + 8 线程压测 | ✅ 通过（TSan 0 data race） |
 | U5 ≤16B + ASan/TSan | ✅ 通过（sizeof=16，ASan/UBSan 干净） |
+| U6 iceoryx 差异对照 | 🚧 进行中（只读） |
 
-**M1 收尾前还欠（不算完成）**
+**暂不阻塞后续的欠账（遇到语义硬阻塞再回头）**
 
-- [ ] **N1 未达标**：`acquire()` 实测 ≈34.5 ns（Release -O2，1e7 次，减基线）> 30 ns；需优化（原子 free-list / 自旋锁 / 线程本地缓存）或重新论证后留数据
-- [ ] `docs/M1-句柄与内存池.md` 未写：需要 ASan/TSan/probe 原始片段 + 4 个「为什么」
-- [ ] README 的 M1 验收清单未勾选
+- [ ] **N1 性能**：`acquire()` ≈34.5 ns > 30 ns；bench 骨架已建 `project/mini-pipeline/bench/`，后续若 P3 跨进程 demo 或 M2 通道需要更快，再回头测
+- [ ] 复盘文档：用户手动处理，不进版本库
 
 ## 3. 排队（P1 结束前一律不动）
 
