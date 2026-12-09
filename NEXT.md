@@ -2,8 +2,8 @@
 
 > **每次开工只看这个文件；每次收工只改这个文件。**
 > 「现在做」只保留当前 **1 个单元**，完成即删，不留旧条目。
-> 最后更新：2026-12-08 · 阶段 **A · P1（mini-pipeline M1 · 6 单元，已完成 5/6，U6 待做）**
-> 路线：**P1 手写最小版 → P2 定向读 iceoryx → P3 RouDi-lite / 跨进程 demo 二选一**
+> 最后更新：2026-12-09 · 阶段 **A · P1 收尾 / P2 定向读 iceoryx**
+> 路线：**P1 块池 + 共享句柄（已完成）→ P2 定向读 iceoryx → M2 队列与过载策略 → M3 多订阅者 → M4 跨进程 pub-sub**
 > 今日计划：[plans/2026-11-13.md](./plans/2026-11-13.md) · 项目：[project/mini-pipeline/TASK.md](./project/mini-pipeline/TASK.md)
 
 ## 1. 现在做（唯一单元）
@@ -30,11 +30,12 @@
 - [ ] **N1 性能**：`acquire()` ≈34.5 ns > 30 ns；bench 骨架已建 `project/mini-pipeline/bench/`，后续若 P3 跨进程 demo 或 M2 通道需要更快，再回头测
 - [ ] 复盘文档：用户手动处理，不进版本库
 
-## 3. 排队（P1 结束前一律不动）
+## 3. 排队（串行，一次一个）
 
 - **P2 定向读 iceoryx**（只读头文件）：`chunk_header.hpp` → `chunk_management.hpp` → `shared_chunk.hpp` → `mem_pool.hpp` → `loffli.hpp` → `chunk_queue_popper.hpp`
-- **P3 二选一**：RouDi-lite（跨进程 shm + 队列 + 崩溃清理）或跨进程 chunk 传递 demo
-- M2 通道与背压：**只有 U6 复盘确认面试需要时才开**
+- **M2 队列与过载策略**：有界队列 + 拒绝/丢弃，默认不阻塞发布者
+- **M3 多订阅者**：topic → 每订阅者一条队列；一个 chunk 被多方持有的引用计数
+- **M4 跨进程 pub-sub**：`shm_open` + `mmap` + 偏移寻址 + 崩溃清理；与阶段 C 的 mini-ipc 合并，不再单做 RouDi-lite
 - 工作案例 1 篇（EM：启动时序 / 资源超限 / 崩溃重启，选一个）
 - `interview/README.md` 只登记**练过**的题
 - **用户点名的算法侧任务**：`algorithms/src/03-binary-tree/` 骨架已建；后续实现 `01_traversal.cpp` 并同轮补 `tests/traversal_test.cpp`。验收：`cmake -S algorithms/src/03-binary-tree -B algorithms/src/03-binary-tree/build && cmake --build algorithms/src/03-binary-tree/build -j8 && ctest --test-dir algorithms/src/03-binary-tree/build --output-on-failure -R '^traversal_test$'`

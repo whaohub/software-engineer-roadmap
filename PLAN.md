@@ -103,7 +103,7 @@
 | 阶段 | 周次 | 主题 | 核心产出（必须可运行/可复述） |
 |:---:|:---:|---|---|
 | **S0** | W1 | 仓库整顿 + 标准定稿 | 清 build 产物；四件套交付标准；把 `cpp/04-smart-pointers` 做成样板 |
-| **A** | W2-W6 | C++ 深水区（已收敛为项目驱动） | P1：mini-pipeline M1 六单元（池 / 句柄 / 原子计数）；P2：定向读 iceoryx 六个头文件；P3：RouDi-lite 或跨进程 chunk demo 二选一 |
+| **A** | W2-W6 | C++ 深水区（正在执行：单进程共享内存通路） | P1：M1 块池 + 共享句柄（已完成）；P2：定向读 iceoryx 六个头文件；P3：最小跨进程 chunk demo（shm + 偏移寻址）；RouDi-lite 并入阶段 C |
 | **B** | W7-W11 | Linux 系统层 | 线程池、mmap/COW/malloc 行为实测、shm+eventfd 对比、epoll Reactor |
 | **C** | W12-W17 | 中间件 | 通信模型 → 序列化 → 共享内存零拷贝 → DDS/SOME-IP 对照 → **作品 1：mini-ipc**（p99 延迟对比 UDP） |
 | **D** | W18-W22 | 性能与确定性 | perf 火焰图 + bpftrace + 延迟直方图；对 mini-ipc 与一个真实业务进程做延迟分解与抖动归因，给出优化前后数据 → **作品 2：性能分析报告** |
@@ -111,12 +111,12 @@
 | 可选 | 随时 | 执行管理实践 | **mini-runtime**：读配置启动/停机、依赖顺序、cgroup+affinity 限资源、看门狗与退避重启（对标 systemd，不涉及 AUTOSAR 规范） |
 
 > **阶段 A 的实践载体**：[project/mini-pipeline/TASK.md](./project/mini-pipeline/TASK.md)
-> —— 一个可运行的小型数据流水线（内存池 → 引用计数句柄 → 带背压通道 → 可取消阶段 → 优雅关闭），
-> M1~M5 分别对应 `cpp/01/02/04`、`cpp/06`、`cpp/03/07/09`、`cpp/01/06`、`cpp/08`。
-> 学习方式改为**项目驱动**：先写 → 踩内置的坑 → 用 ASan/TSan/perf 定位 → 留数据。
+> —— 一条从单进程块池出发、最终演化到跨进程 pub-sub 的共享内存通路
+> （块池 → 共享句柄 → 有界队列 + 过载策略 → 多订阅者 → 跨进程）。
+> 学习方式为**项目驱动**：先写 → 遇问题 → 用 ASan/TSan/perf 定位 → 留数据。
 
-> **2026-11-13 收敛**：阶段 A 不再按 M1→M5 顺序推进。只做 **P1（M1 六单元）→ P2（定向读 iceoryx 六个头文件）→ P3（RouDi-lite 或跨进程 chunk demo 二选一）**。
-> M2 待定，M3/M5 移出计划；验收标准从「测试变绿」改为「能回答 4 个为什么」：句柄为什么 16B / 元数据为什么分离 / 「满」与「等」为什么分开 / 崩溃后谁归还 chunk。
+> **2026-12-09 定位收敛**：终态为**跨进程 pub-sub**。路线是 **P1（M1 块池 + 共享句柄，已完成）→ P2（定向读 iceoryx）→ P3（最小跨进程 chunk demo）**；
+> RouDi-lite 并入阶段 C 的 mini-ipc，不重复投入。验收标准是「能回答 4 个为什么」：句柄为什么 16B / 元数据为什么与数据区分置 / pub-sub 与 pipeline 对「满」的处理为何不同 / 进程崩溃后谁归还 chunk。
 
 > 为什么把「性能与确定性」单独成阶段：它是中间件与执行管理两条线的**共同验收标准**，
 > 也是 AI 时代最难被替代、面试最能拉开差距的部分。没有这一层，前三个阶段只是「知道」，不是「会做」。
@@ -125,7 +125,7 @@
 
 | 时间 | 动作 | 产出 |
 |------|------|------|
-| Mon（30min） | 读 1 段真实源码（iceoryx / CycloneDDS / AP 规范任意一节） | 5 行笔记 + 3 个自问 |
+| Mon（30min） | 读 1 段真实源码（iceoryx / CycloneDDS 任意一节；AUTOSAR 规范不纳入） | 5 行笔记 + 3 个自问 |
 | Tue-Wed（2h） | 写 demo + 测试 | 可编译运行的 `src/` + gtest |
 | Thu（30min） | 测数据：benchmark / strace / perf / lat / 截图 | `docs/` 里一张数据表 |
 | Fri（1h） | 写 1 篇 `Qxxx_*.md` | 1 篇 Q 文档 + 3 张自测卡 |
@@ -192,7 +192,7 @@
 |---|---|
 | C++ | 移动语义与完美转发；虚函数表与对象模型；`shared_ptr` 控制块与 `weak_ptr` 破环；`enable_shared_from_this` 陷阱；模板特化/CRTP/concepts；协程状态机；`memory_order` 与 `atomic`；allocator 与小对象池；UB/严格别名；ODR 与链接 |
 | 系统 | 进程 vs 线程开销；调度与优先级反转；`malloc` 与 `mmap`/`brk`/page cache；COW；fd 与 inode；epoll LT/ET 与惊群；IPC 选型矩阵（pipe/shm/eventfd/socket/mq） |
-| 中间件 | DDS vs SOME-IP vs MQTT vs gRPC 取舍；QoS（reliability/deadline/liveliness）如何影响时延；服务发现与动态拓扑；丢包/乱序/背压；IDL 演进与兼容性；零拷贝的边界条件 |
+| 中间件 | DDS vs SOME-IP vs MQTT vs gRPC 取舍；QoS（reliability/deadline/liveliness）如何影响时延；服务发现与动态拓扑；丢包/乱序与过载策略（pub-sub 满时丢弃或失败，不阻塞发布者）；IDL 演进与兼容性；零拷贝的边界条件 |
 | 执行管理（工作强项，转为案例） | 进程生命周期与启动时序；资源预算与隔离（cgroup/affinity/nice）；看门狗与健康监控；崩溃重启与退避；确定性调度 |
 | 系统设计 | 传感器数据分发架构；OTA 升级流程；车端日志回传；跨域通信；时间同步（PTP/gPTP） |
 | 排障 | 内存泄漏（`heaptrack`/`valgrind`/`/proc`）；CPU 100%（`perf top` + 火焰图）；延迟抖动（`bpftrace` + 直方图）；死锁（`gdb` + core + 锁顺序图） |
