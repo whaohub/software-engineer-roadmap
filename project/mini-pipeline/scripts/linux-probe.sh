@@ -3,13 +3,13 @@
 #
 # 用法:
 #   ./scripts/linux-probe.sh [可执行文件] [--max-rss-mb 64]
-#   默认: build/buffer_pool_test
+#   默认: build/chunk_pool_test
 #
 # 退出码: 0 = 全部通过；1 = 有项不达标或环境不支持
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 1
 
-BIN="build/buffer_pool_test"
+BIN="build/chunk_pool_test"
 MAX_RSS_MB=64
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -40,7 +40,7 @@ if [ "$OS" != "Linux" ]; then
   echo "    docker run --rm -it -v \"\$PWD\":/w -w /w gcc:13 bash -lc '\\"
   echo "      apt-get update -qq && apt-get install -y -qq strace time && \\"
   echo "      cmake -S project/mini-pipeline -B /tmp/b -DFETCHCONTENT_SOURCE_DIR_GOOGLETEST=/w/algorithms/src/01-array-string/build/_deps/googletest-src && \\"
-  echo "      cmake --build /tmp/b -j4 && ./project/mini-pipeline/scripts/linux-probe.sh /tmp/b/buffer_pool_test'"
+  echo "      cmake --build /tmp/b -j4 && ./project/mini-pipeline/scripts/linux-probe.sh /tmp/b/chunk_pool_test'"
   echo
   echo "  或者用 OrbStack/远端 Linux 机器，把仓库同步过去再跑本脚本。"
   exit 1
@@ -87,7 +87,7 @@ fi
 
 # ---------------------------------------------------------------- 4. 线程栈
 bold "4. 线程与栈（压测用例运行时的观测建议）"
-echo "    运行时另开终端:  pmap \$(pgrep -f buffer_pool_test | head -1) | tail -5"
+echo "    运行时另开终端:  pmap \$(pgrep -f chunk_pool_test | head -1) | tail -5"
 echo "    期望：8 条线程栈各 8MB 虚拟（ulimit -s），但 RSS 远小于它"
 
 bold ""

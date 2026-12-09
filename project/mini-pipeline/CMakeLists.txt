@@ -16,7 +16,7 @@ endif()
 
 find_package(Threads REQUIRED)
 
-add_library(mini_pipeline src/buffer_pool.cpp)
+add_library(mini_pipeline src/chunk_pool.cpp src/shared_chunk.cpp)
 target_include_directories(mini_pipeline PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_link_libraries(mini_pipeline PUBLIC Threads::Threads)
 target_compile_options(mini_pipeline PRIVATE

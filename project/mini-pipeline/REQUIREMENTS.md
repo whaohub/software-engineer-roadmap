@@ -56,8 +56,8 @@
 
 | ID | 需求 | 不变量 / 语义 | 对应用例 |
 |---|---|---|---|
-| R1 | `BufferPool(block_size, count)` 一次性分配 `block_size*count` 连续内存 | 不得在 `acquire` 路径上分配内存（`mallopt`/hook 可验证） | `AcquireBasic` |
-| R2 | `Buffer` 拷贝 = 共享块 + 引用计数 +1；`move` = 转移且源置空 | 多线程拷贝安全（原子）；`sizeof(Buffer) <= 16` | `CopySharesBlock` `MoveLeavesEmpty` `HandleSizeFitsIn16Bytes` |
+| R1 | `ChunkPool(block_size, count)` 一次性分配 `block_size*count` 连续内存 | 不得在 `acquire` 路径上分配内存（`mallopt`/hook 可验证） | `AcquireBasic` |
+| R2 | `SharedChunk` 拷贝 = 共享块 + 引用计数 +1；`move` = 转移且源置空 | 多线程拷贝安全（原子）；`sizeof(SharedChunk) <= 16` | `CopySharesBlock` `MoveLeavesEmpty` `HandleSizeFitsIn16Bytes` |
 | R3 | 最后一个句柄析构/reset 时块归还池 | 归还后 `stats().in_use` 减 1；不允许 double-free | `ResetReturnsBlock` `NoLeakSingleThread` |
 | R4 | 池耗尽语义**二选一并写进文档**：返回空句柄 / 抛 `std::bad_alloc` | 不允许返回"野指针"或静默复用在用块 | `PoolExhaustionIsDefined` |
 | R5 | `data()` 对齐到 `alignof(std::max_align_t)`；不同块不重叠 | 块区大小 ≥ `block_size`，无别名 | `DataIsAligned` `BlocksDoNotAlias` |
@@ -77,7 +77,7 @@
 
 | ID | 需求 | 不变量 |
 |---|---|---|
-| R12 | `Stage::process(Buffer) -> Buffer` 三种实现（virtual / `std::function` / 类型擦除） | 三者可互换，同一套用例全过；`sizeof` 与分配次数有记录 |
+| R12 | `Stage::process(SharedChunk) -> SharedChunk` 三种实现（virtual / `std::function` / 类型擦除） | 三者可互换，同一套用例全过；`sizeof` 与分配次数有记录 |
 
 ### M4 · 运行时关闭
 
@@ -104,7 +104,7 @@
 ## 6. 必须由你决定的三个设计（写进 `docs/M1-句柄与内存池.md`，各 5 行）
 
 1. **池耗尽返回空句柄还是抛异常**？理由（热路径可行性 vs 可诊断性）
-2. **`Buffer` 能否跨线程传递**？如果控制块内联在块头，句柄里存什么？（决定 R2 的实现形态）
+2. **`SharedChunk` 能否跨线程传递**？如果控制块内联在块头，句柄里存什么？（决定 R2 的实现形态）
 3. **通道满时的默认策略**？在 AD 场景下（传感器数据），DropOldest 与 Block 的取舍理由
 
 > 这三条没有"标准答案"，但**必须能讲出取舍**——面试里这比背 vtable 值钱。

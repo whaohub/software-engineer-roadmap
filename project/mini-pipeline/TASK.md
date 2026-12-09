@@ -54,11 +54,11 @@
 
 ```cpp
 namespace mp {
-class BufferPool;   // 定长块池：预分配 + free list
+class ChunkPool;   // 定长块池：预分配 + free list
 
-class Buffer {      // 句柄：拷贝增引用，最后一个析构归还池
+class SharedChunk {      // 句柄：拷贝增引用，最后一个析构归还池
  public:
-  Buffer() noexcept;                       // 空句柄
+  SharedChunk() noexcept;                       // 空句柄
   std::byte* data() const noexcept;
   std::size_t size() const noexcept;
   std::uint32_t use_count() const noexcept;
@@ -66,7 +66,7 @@ class Buffer {      // 句柄：拷贝增引用，最后一个析构归还池
   explicit operator bool() const noexcept;
 };
 
-BufferPool& global_pool();                 // 单例，M5 讨论静态初始化顺序
+ChunkPool& global_pool();                 // 单例，M5 讨论静态初始化顺序
 }
 ```
 
@@ -74,7 +74,7 @@ BufferPool& global_pool();                 // 单例，M5 讨论静态初始化�
 
 | 指标 | 要求 | 为什么 |
 |---|:--:|---|
-| `sizeof(mp::Buffer)` | **≤ 16** | 要能塞进通道的槽位，不然每来一条消息都要再分配 |
+| `sizeof(mp::SharedChunk)` | **≤ 16** | 要能塞进通道的槽位，不然每来一条消息都要再分配 |
 | `acquire()` 单线程 | < 30 ns | 纯指针操作 + free list 弹出 |
 | 多线程 8 线程并发 acquire/release | 无泄漏、无崩溃，`use_count` 正确 | 引用计数必须是原子的 |
 | 池耗尽行为 | **明确定义**（返回空句柄 or 抛 `std::bad_alloc`），并有测试 | 工程里"静默返回野指针"是灾难 |
@@ -87,7 +87,7 @@ BufferPool& global_pool();                 // 单例，M5 讨论静态初始化�
    → 定位：ASan 的 `container-overflow` / 随机崩溃；改用"索引 + 原子 CAS"或每线程独立缓存
 3. **池与句柄的析构顺序**：全局池先于句柄析构（静态析构顺序）
    → 定位：退出时 crash；`cpp/08` 里要讲清 `atexit` 与 `__cxa_atexit` 的顺序
-4. **句柄膨胀**：控制块放在堆上 → `sizeof(Buffer)` 变成 24/32，达不到 ≤16
+4. **句柄膨胀**：控制块放在堆上 → `sizeof(SharedChunk)` 变成 24/32，达不到 ≤16
    → 解法：控制块内联在块头（`std::byte[block]` 前 16 字节），或索引 + 池指针压缩
 
 ### 验收
@@ -101,7 +101,7 @@ make probe DIR=project/mini-pipeline                # Linux 侧：RSS / brk-mmap
 
 ### 起步：测试已写好（起步时是红的，现已全绿）
 
-`tests/buffer_pool_test.cpp` 共 39 个用例（起步时 12 个，补全并发/生命周期边界后增至 39），覆盖：
+`tests/chunk_pool_test.cpp` 共 39 个用例（起步时 12 个，补全并发/生命周期边界后增至 39），覆盖：
 句柄大小 ≤16 / acquire 计数 / copy-move 语义 / 归还后 `use_count==0` /
 池耗尽语义 / 单线程 1e6 次无泄漏 / 8 线程压测 / 块数据不串味 / 对齐检查 / 空句柄安全 / 统计峰值。
 
@@ -156,7 +156,7 @@ class BoundedChannel {           // 有界、可关闭、支持背压策略
 | 单测 | `make test DIR=project/mini-pipeline` |
 | 内存/UB | `make test-asan DIR=project/mini-pipeline` |
 | 数据竞争 | `make test-tsan DIR=project/mini-pipeline` |
-| 泄漏 | `heaptrack ./build/buffer_pool_test`（Linux/容器内） |
+| 泄漏 | `heaptrack ./build/chunk_pool_test`（Linux/容器内） |
 | 性能 | `perf record -g ./build/bench && perf report` |
 | 火焰图 | `perf script \| stackcollapse-perf.pl \| flamegraph.pl > f.svg` |
 

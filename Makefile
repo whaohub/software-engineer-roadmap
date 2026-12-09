@@ -60,7 +60,7 @@ test-tsan: ## TSan 跑专题测试（查数据竞争）：DIR=...
 	  && cmake --build build-tsan -j8 && cd build-tsan && ctest --output-on-failure
 
 probe: ## Linux 侧验收（RSS / syscall / page-fault / cache）：DIR=project/mini-pipeline
-	@./$(DIR)/scripts/linux-probe.sh $(DIR)/build/buffer_pool_test
+	@./$(DIR)/scripts/linux-probe.sh $(DIR)/build/chunk_pool_test
 
 demo: ## 编译并运行单个 C++ 文件（C++17 + 告警全开）：FILE=...
 	@test -n "$(FILE)" || { echo "用法: make demo FILE=cpp/04-smart-pointers/src/xxx.cpp"; exit 1; }

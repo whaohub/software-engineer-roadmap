@@ -38,7 +38,7 @@ project/mini-pipeline/
 
 ## M1 验收清单（缺一不可）
 
-- [x] `sizeof(mp::Buffer) <= 16`（实测 16）
+- [x] `sizeof(mp::SharedChunk) <= 16`（实测 16）
 - [x] 单测 39 个用例全绿（普通 / ASan+UBSan / TSan 三套构建）
 - [x] ASan/UBSan 干净（无 double free、无 use-after-free）
 - [x] TSan 干净（引用计数与 free list 无线程竞争）

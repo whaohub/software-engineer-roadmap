@@ -18,7 +18,8 @@ set(MP_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/..)
 
 add_executable(bench_pool
   bench_pool.cpp
-  ${MP_ROOT}/src/buffer_pool.cpp)
+  ${MP_ROOT}/src/chunk_pool.cpp
+  ${MP_ROOT}/src/shared_chunk.cpp)
 
 target_include_directories(bench_pool PRIVATE ${MP_ROOT}/include)
 target_link_libraries(bench_pool PRIVATE Threads::Threads)
