@@ -142,6 +142,37 @@ TEST_F(ChunkPoolTest, DataIsAligned) {
             0u);
 }
 
+// 块大小覆盖非对齐步长和多块起始地址。
+TEST(ChunkPoolAlignmentTest, BlockStartsAcrossPayloadSizes) {
+  constexpr std::size_t block_sizes[] = {1, 3, 257, 4097};
+
+  for (const std::size_t block_size : block_sizes) {
+    SCOPED_TRACE(testing::Message() << "block_size=" << block_size);
+
+    mp::ChunkPool pool(block_size, 8);
+    std::vector<mp::SharedChunk> blocks;
+    for (std::uint32_t i = 0; i < 8; ++i) {
+      mp::SharedChunk block = pool.acquire();
+      ASSERT_TRUE(block);
+      blocks.push_back(std::move(block));
+    }
+
+    for (std::uint32_t i = 0; i < blocks.size(); ++i) {
+      SCOPED_TRACE(testing::Message() << "block_index=" << i);
+      const std::uintptr_t address =
+          reinterpret_cast<std::uintptr_t>(blocks[i].data());
+      EXPECT_EQ(address % alignof(std::max_align_t), 0u);
+      EXPECT_EQ(blocks[i].size(), block_size);
+
+      if (i > 0) {
+        const std::uintptr_t previous =
+            reinterpret_cast<std::uintptr_t>(blocks[i - 1].data());
+        EXPECT_GE(address - previous, block_size);
+      }
+    }
+  }
+}
+
 // 9. 峰值统计正确
 TEST_F(ChunkPoolTest, StatsPeak) {
   std::vector<mp::SharedChunk> held;
