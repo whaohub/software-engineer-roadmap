@@ -11,15 +11,20 @@
 #include <atomic>
 #include <cstddef>
 #include <mutex>
+#include <new>
 
 namespace mp {
 
 ChunkPool::ChunkPool(std::size_t block_size, std::uint32_t block_count)
     : block_size_(block_size), block_count_(block_count) {
-  // 一次性分配；new[] 已满足 alignof(std::max_align_t)
   // free list 用「索引」而非「指针」，为阶段 C 的共享内存预留
-  memory_ = new std::byte[block_size_ * block_count_];
-  ref_counts_ = new std::atomic<std::uint32_t>[block_count]();
+  stride_ = align_up(block_size_, kBlockAlignment);
+
+  const std::size_t total_size = stride_ * block_count_;
+  memory_ = static_cast<std::byte *>(
+      ::operator new(total_size, std::align_val_t{kBlockAlignment}));
+
+  ref_counts_ = new std::atomic<std::uint32_t>[block_count_]();
 
   free_idx_.reserve(block_count_);
   for (std::uint32_t i = 0; i < block_count_; ++i) {
@@ -29,7 +34,7 @@ ChunkPool::ChunkPool(std::size_t block_size, std::uint32_t block_count)
 
 ChunkPool::~ChunkPool() {
   if (memory_)
-    delete[] memory_;
+    ::operator delete(memory_, std::align_val_t{kBlockAlignment});
   if (ref_counts_) {
     delete[] ref_counts_;
   }

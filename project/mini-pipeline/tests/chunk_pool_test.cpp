@@ -241,7 +241,7 @@ TEST_F(ChunkPoolAssignTest, ValidAssignedFromEmptyMove) {
 
 // 15. empty = valid（拷贝赋值）：空 this 接管 other 的块
 TEST_F(ChunkPoolAssignTest, EmptyAssignedFromValidCopy) {
-  mp::SharedChunk empty;           // 空 this
+  mp::SharedChunk empty;      // 空 this
   auto src = pool_.acquire(); // src 持有，refcount=1
   ASSERT_TRUE(src);
 
@@ -643,7 +643,8 @@ TEST_F(ChunkPoolConcurrencyTest, ConcurrentResetOfSharedHandles) {
   auto shared = pool_.acquire();
   ASSERT_TRUE(shared);
 
-  std::vector<mp::SharedChunk> handles(static_cast<std::size_t>(kThreads), shared);
+  std::vector<mp::SharedChunk> handles(static_cast<std::size_t>(kThreads),
+                                       shared);
   ASSERT_EQ(shared.use_count(), static_cast<std::uint32_t>(kThreads) + 1u);
 
   std::atomic<int> ready{0};

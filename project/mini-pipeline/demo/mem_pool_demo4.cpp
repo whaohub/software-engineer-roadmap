@@ -47,10 +47,7 @@ constexpr std::size_t kAlignment = alignof(std::max_align_t);
 // TODO(你)：把 size 向上取整到 align 的倍数（align 保证是 2 的幂）
 // 提示：想清楚取整公式，再决定用位运算还是取模
 std::size_t round_up(std::size_t size, std::size_t align) {
-  assert(false && "你还没填 round_up()");
-  (void)size;
-  (void)align;
-  return 0;
+  return (size + align - 1) & ~(align - 1);
 }
 
 // 已实现：完全不取整，复现当前 ChunkPool 的真实行为
@@ -76,8 +73,8 @@ void print_comparison(std::size_t block_size, std::uint32_t count) {
   // TODO(你)：total_bytes 该怎么算才不会让 aligned 版本越界？
   // （下面这行是一个明显不安全的 fallback，提醒自己这不是最终答案）
   std::size_t total_bytes = 0; // TODO
-  auto *base =
-      new std::byte[total_bytes ? total_bytes : block_size * count * 2];
+  auto stride = round_up(block_size, kAlignment);
+  auto *base = new std::byte[total_bytes ? total_bytes : stride * count * 2];
 
   std::printf("\n=== block_size=%zu (alignment=%zu) ===\n", block_size,
               kAlignment);
@@ -108,8 +105,8 @@ struct alignas(kAlignment) AlignProbe {
 // TODO(你)：把 addr 转成 AlignProbe*，往里面写 1 个字节
 // （哪怕只写 1 字节，只要类型是 AlignProbe，UBSan 就会检查整个对象的对齐）
 void touch_as_probe(std::byte *addr) {
-  assert(false && "你还没填 touch_as_probe()");
-  (void)addr;
+  AlignProbe *probe = reinterpret_cast<AlignProbe *>(addr);
+  probe->bytes[0] = 1;
 }
 
 } // namespace align_demo

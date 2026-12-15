@@ -69,7 +69,7 @@ SharedChunk::~SharedChunk() {
 
 std::byte *SharedChunk::data() const noexcept {
   if (pool_)
-    return pool_->memory_ + index_ * pool_->block_size_;
+    return pool_->memory_ + index_ * pool_->stride_;
   return nullptr;
 }
 

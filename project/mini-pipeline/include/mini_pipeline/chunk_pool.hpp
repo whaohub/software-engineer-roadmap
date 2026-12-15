@@ -15,7 +15,7 @@
 #include "mini_pipeline/shared_chunk.hpp"
 
 namespace mp {
-
+constexpr std::size_t kBlockAlignment = alignof(std::max_align_t);
 /// 定长块池：构造时一次性分配 block_size * block_count 连续内存。
 class ChunkPool {
 public:
@@ -42,7 +42,11 @@ public:
 private:
   friend class SharedChunk;
   void release(std::uint32_t index) noexcept;
+  size_t align_up(size_t size, size_t alignment) const noexcept {
+    return size + (alignment - size % alignment) % alignment;
+  }
 
+  std::size_t stride_ = 0;
   std::mutex mutex_;
   std::byte *memory_;
   std::atomic<std::uint32_t> *ref_counts_;
