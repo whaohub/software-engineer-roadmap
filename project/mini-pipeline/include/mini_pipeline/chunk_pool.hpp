@@ -1,7 +1,6 @@
 // mini-pipeline · M1：定长块池
 // 目标见 TASK.md。此文件是对外接口契约，实现见 src/chunk_pool.cpp。
 //
-// 约束（面试会追问）：
 //   1) 池构造时一次性分配，acquire 路径上不得再分配
 //   2) 池耗尽的行为：返回空句柄
 #pragma once
