@@ -5,7 +5,13 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_CXX_STANDARD 17)
 
 find_package(PkgConfig REQUIRED)
-pkg_check_modules(FFMPEG REQUIRED IMPORTED_TARGET libavcodec)
+pkg_check_modules(FFMPEG REQUIRED IMPORTED_TARGET libavcodec libavutil)
 
-add_executable(vision_pilot main.cpp)
+set(SRC
+    main.cpp
+    modules/video_decoder/ffdecoder.cpp
+    modules/video_decoder/video_decoder.cpp
+    modules/video_decoder/video_file_reader.cpp
+)
+add_executable(vision_pilot ${SRC})
 target_link_libraries(vision_pilot PRIVATE PkgConfig::FFMPEG)
