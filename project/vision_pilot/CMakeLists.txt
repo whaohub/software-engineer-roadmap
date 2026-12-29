@@ -12,6 +12,7 @@ set(SRC
     modules/video_decoder/ffdecoder.cpp
     modules/video_decoder/video_decoder.cpp
     modules/video_decoder/video_file_reader.cpp
+    modules/video_decoder/frame_consumer.cpp
 )
 add_executable(vision_pilot ${SRC})
-target_link_libraries(vision_pilot PRIVATE PkgConfig::FFMPEG)
+target_link_libraries(vision_pilot PRIVATE PkgConfig::FFMPEG pthread)

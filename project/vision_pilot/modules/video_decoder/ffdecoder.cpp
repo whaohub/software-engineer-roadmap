@@ -1,4 +1,5 @@
 #include "ffdecoder.hpp"
+#include <chrono>
 #include <cstring>
 #include <libavutil/frame.h>
 extern "C" {
@@ -103,10 +104,15 @@ VideoFrame FFDecoder::CopyFrame(const AVFrame &src) {
     throw std::runtime_error("Unsupported pixel format");
   }
 
+  static uint32_t next_frame_id = 0;
   VideoFrame dst;
   dst.width = src.width;
   dst.height = src.height;
   dst.format = src.format;
+  dst.frame_id = static_cast<uint32_t>(next_frame_id++);
+  dst.timestamp = std::chrono::duration_cast<std::chrono::milliseconds>(
+                      std::chrono::system_clock::now().time_since_epoch())
+                      .count();
   dst.planes.reserve(static_cast<std::size_t>(plane_count));
 
   for (int i = 0; i < plane_count; ++i) {

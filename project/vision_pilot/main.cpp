@@ -1,3 +1,4 @@
+#include "modules/video_decoder/frame_consumer.hpp"
 #include "modules/video_decoder/video_decoder.hpp"
 #include <cstdio>
 #include <iostream>
@@ -30,27 +31,10 @@ int main(int argc, char **argv) {
 
   try {
     vision_pilot::video_decoder::VideoDecoder decoder(video_file);
-
-    int width = 0;
-    int height = 0;
+    vision_pilot::video_decoder::FrameConsumer frame_consumer;
     std::size_t frame_count = 0;
     while (auto frame = decoder.DecodeNextFrame()) {
-      if ((frame->format != AV_PIX_FMT_YUV420P &&
-           frame->format != AV_PIX_FMT_YUVJ420P) ||
-          frame->planes.size() != 3 || frame->width <= 0 ||
-          frame->height <= 0) {
-        throw std::runtime_error("Expected 8-bit YUV420 planar video");
-      }
-      if (frame_count == 0) {
-        width = frame->width;
-        height = frame->height;
-      } else if (frame->width != width || frame->height != height) {
-        throw std::runtime_error("Video dimensions changed");
-      }
-      ++frame_count;
-    }
-    if (frame_count == 0) {
-      throw std::runtime_error("No video frame decoded");
+      frame_consumer.EnqueueFrame(frame.value());
     }
   } catch (const std::exception &e) {
     std::cerr << "Error decoding video: " << e.what() << std::endl;

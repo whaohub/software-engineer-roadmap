@@ -2,6 +2,7 @@
 #include "common/common_types.hpp"
 #include "ffdecoder.hpp"
 #include <algorithm>
+#include <chrono>
 #include <cstddef>
 #include <iostream>
 #include <libavcodec/defs.h>
@@ -25,7 +26,11 @@ std::optional<VideoFrame> VideoDecoder::DecodeNextFrame() {
       is_finished = true;
     } else {
       std::fill_n(buffer_.data() + n, AV_INPUT_BUFFER_PADDING_SIZE, 0);
+      auto now = std::chrono::steady_clock::now();
       frames = ffdecoder_.Decode(buffer_.data(), n);
+      auto end = std::chrono::steady_clock::now();
+      std::chrono::duration<double, std::milli> elapsed = end - now;
+      std::cout << "Decoding took " << elapsed.count() << " ms" << std::endl;
     }
 
     for (auto &frame : frames) {
