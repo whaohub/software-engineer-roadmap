@@ -36,7 +36,10 @@ target_compile_options(project_flags INTERFACE
 add_executable( demo_atomic
   demo_atomic.cpp
 )
+add_executable(bd bounded_queue.cpp)
+
 target_link_libraries(demo_atomic PRIVATE project_flags Threads::Threads)
+target_link_libraries(bd PRIVATE project_flags Threads::Threads)
 
 # ---- Sanitizer 开关（一次只能开一种）----
 option(USE_TSAN "Build with ThreadSanitizer" ON)
@@ -49,6 +52,8 @@ endif()
 if(USE_TSAN)
   target_compile_options(demo_atomic PRIVATE -fsanitize=thread -fno-omit-frame-pointer)
   target_link_options(demo_atomic PRIVATE -fsanitize=thread)
+  target_compile_options(bd PRIVATE -fsanitize=thread -fno-omit-frame-pointer)
+  target_link_options(bd PRIVATE -fsanitize=thread)
 endif()
 
 if(USE_ASAN)
@@ -58,4 +63,10 @@ if(USE_ASAN)
     -fno-sanitize-recover=all
   )
   target_link_options(demo_atomic PRIVATE -fsanitize=address,undefined)
+  target_compile_options(bd PRIVATE
+    -fsanitize=address,undefined
+    -fno-omit-frame-pointer
+    -fno-sanitize-recover=all
+  )
+  target_link_options(bd PRIVATE -fsanitize=address,undefined)
 endif()
